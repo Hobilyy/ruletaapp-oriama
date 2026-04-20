@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Oriama Play Hub | Purple & Gold</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Manjari:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* Paleta Exclusiva: Morados y Amarillos */
+            --p-purple: #6A378B; 
+            --l-purple: #9669AA; 
+            --s-gold: #F6CD7C; 
+            --l-yellow: #FFF1D0; 
+            --deep-p: #4A148C;
+            --bg: #FDFBF9;
+            --white: #FFFFFF;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Manjari', sans-serif; background: var(--bg);
+            min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+            color: var(--deep-p); overflow-x: hidden;
+        }
+
+        /* --- UI HEADER --- */
+        .top-nav { 
+            width: 100%; padding: 15px 25px; display: flex; justify-content: space-between; 
+            align-items: center; background: var(--white); z-index: 50;
+            border-bottom: 3px solid var(--s-gold);
+        }
+        .logo { font-family: 'Dongle'; font-size: 3.5rem; color: var(--p-purple); line-height: 0.8; }
+        .wallet { 
+            background: var(--l-yellow); padding: 8px 15px; border-radius: 20px; 
+            border: 2px solid var(--s-gold); text-align: right; 
+        }
+
+        /* --- WHEEL SECTION --- */
+        .stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
+        .wheel-box { position: relative; width: 85vw; height: 85vw; max-width: 380px; max-height: 380px; }
+        #canvas { 
+            width: 100%; height: 100%; border-radius: 50%; 
+            transition: transform 5s cubic-bezier(0.1, 0, 0, 1); 
+            border: 10px solid var(--white); box-shadow: 0 15px 35px rgba(106, 55, 139, 0.2); 
+        }
+        .spin-btn {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 85px; height: 85px; background: var(--white); border-radius: 50%;
+            border: 4px solid var(--s-gold); cursor: pointer; z-index: 10;
+            display: flex; align-items: center; justify-content: center; 
+            font-family: 'Dongle'; font-size: 2.2rem; color: var(--p-purple);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        /* --- OVERLAYS --- */
+        .overlay { 
+            position: fixed; inset: 0; background: rgba(253, 251, 249, 0.95); 
+            z-index: 1000; display: none; flex-direction: column; align-items: center; 
+            padding: 20px; overflow-y: auto; 
+        }
+        .game-card { 
+            background: var(--white); width: 100%; max-width: 400px; border-radius: 30px; 
+            padding: 30px 25px; box-shadow: 0 10px 40px rgba(106, 55, 139, 0.15); 
+            text-align: center; border: 2px solid var(--l-yellow);
+        }
+
+        /* --- PIANO HERO --- */
+        .piano-keys { display: flex; justify-content: center; gap: 10px; margin-top: 20px; }
+        .key { 
+            width: 70px; height: 180px; background: var(--white); border: 3px solid var(--l-yellow); 
+            border-radius: 0 0 15px 15px; cursor: pointer; transition: 0.2s; box-shadow: 0 6px 0 var(--s-gold); 
+        }
+        .key.active { background: var(--s-gold); transform: translateY(6px); box-shadow: none; }
+
+        /* --- OUTFIT --- */
+        .outfit-zone { display: flex; justify-content: space-around; align-items: center; margin: 20px 0; }
+        .mollie-target { 
+            width: 160px; height: 260px; background: var(--l-yellow); 
+            border: 3px dashed var(--p-purple); border-radius: 30px; 
+            display: flex; align-items: center; justify-content: center; font-size: 5.5rem; position: relative; 
+        }
+        .clothes-on { position: absolute; top: 40%; font-size: 3.5rem; z-index: 5; }
+        .closet-items { display: flex; gap: 15px; justify-content: center; }
+        .item-drag { 
+            width: 70px; height: 70px; background: var(--white); border-radius: 20px; 
+            border: 2px solid var(--s-gold); display: flex; align-items: center; 
+            justify-content: center; font-size: 2.5rem; cursor: grab; 
+        }
+
+        /* --- MEMORY --- */
+        .memory-card {
+            height: 75px; background: var(--p-purple); border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2rem; color: transparent; cursor: pointer; 
+            box-shadow: 0 4px 0 var(--deep-p);
+        }
+        .memory-card.open { background: var(--l-yellow); color: initial; border: 2px solid var(--s-gold); box-shadow: none; }
+
+        /* --- BUTTONS --- */
+        .btn-exit { 
+            margin-top: 20px; border: none; background: var(--l-yellow); 
+            padding: 10px 25px; border-radius: 15px; font-weight: bold; 
+            color: var(--p-purple); cursor: pointer; border: 1px solid var(--s-gold);
+        }
+        .btn-play { 
+            background: var(--p-purple); color: var(--white); border: none; 
+            padding: 15px 30px; border-radius: 20px; font-family: 'Dongle'; 
+            font-size: 2.2rem; margin-top: 15px; cursor: pointer; 
+        }
+
+        h2 { font-family: 'Dongle'; font-size: 4rem; color: var(--p-purple); line-height: 0.8; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <div class="logo">Oriama</div>
+        <div class="wallet">
+            <small style="font-size: 0.6rem; font-weight: bold; display: block; color: var(--p-purple);">BALANCE ORIAMA</small>
+            ✨ <span id="coins" style="font-size: 1.5rem; font-family: 'Dongle';">100</span>
+        </div>
+    </div>
+
+    <div class="stage">
+        <div class="wheel-box">
+            <div style="position: absolute; top: -15px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 25px solid var(--p-purple); z-index: 20;"></div>
+            <canvas id="canvas" width="1000" height="1000"></canvas>
+            <div class="spin-btn" id="spin-btn">GIRAR</div>
+        </div>
+    </div>
+
+    <div class="overlay" id="game-piano">
+        <h2>Ollie's Piano</h2>
+        <div class="game-card">
+            <p id="piano-instruct" style="margin-bottom: 10px;">Repite la melodía de Ollie.</p>
+            <div class="piano-keys">
+                <div class="key" id="k0" onclick="handlePianoClick(0)"></div>
+                <div class="key" id="k1" onclick="handlePianoClick(1)"></div>
+                <div class="key" id="k2" onclick="handlePianoClick(2)"></div>
+            </div>
+            <button class="btn-play" onclick="startPianoSequence()">TOCAR MELODÍA</button>
+        </div>
+        <button class="btn-exit" onclick="closeAll()">Cerrar</button>
+    </div>
+
+    <div class="overlay" id="game-outfit">
+        <h2>Mollie's Closet</h2>
+        <div class="game-card">
+            <p>Tijuana: <strong>14°C (Frío)</strong></p>
+            <div class="outfit-zone">
+                <div class="mollie-target" id="drop-zone" ondragover="event.preventDefault()" ondrop="drop(event)">
+                    👶<div class="clothes-on" id="clothes-slot"></div>
+                </div>
+            </div>
+            <div class="closet-items">
+                <div class="item-drag" draggable="true" id="coat" ondragstart="drag(event)">🧥</div>
+                <div class="item-drag" draggable="true" id="shirt" ondragstart="drag(event)">👕</div>
+                <div class="item-drag" draggable="true" id="scarf" ondragstart="drag(event)">🧣</div>
+            </div>
+        </div>
+        <button class="btn-exit" onclick="closeAll()">Cerrar</button>
+    </div>
+
+    <div class="overlay" id="game-memory">
+        <h2>Oriama Memory</h2>
+        <div class="game-card">
+            <p>Parejas: <span id="matches">0</span>/4</p>
+            <div id="memory-board" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 20px;"></div>
+        </div>
+        <button class="btn-exit" onclick="closeAll()">Cerrar</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spin-btn');
+        let coins = 100;
+
+        // Sectores con colores alternados de la paleta
+        const categories = [
+            { label: "PIANO", color: "#6A378B", id: "game-piano", text: "#FFFFFF" },
+            { label: "OUTFIT", color: "#F6CD7C", id: "game-outfit", text: "#6A378B" },
+            { label: "MEMORIA", color: "#9669AA", id: "game-memory", text: "#FFFFFF" },
+            { label: "PIANO", color: "#FFF1D0", id: "game-piano", text: "#6A378B" },
+            { label: "OUTFIT", color: "#6A378B", id: "game-outfit", text: "#FFFFFF" },
+            { label: "REGALO", color: "#F6CD7C", id: null, text: "#6A378B" }
+        ];
+
+        function draw() {
+            const arc = (Math.PI * 2) / categories.length;
+            categories.forEach((c, i) => {
+                ctx.fillStyle = c.color;
+                ctx.beginPath(); ctx.moveTo(500, 500); ctx.arc(500, 500, 500, i * arc, (i + 1) * arc); ctx.fill();
+                ctx.save(); ctx.translate(500, 500); ctx.rotate(i * arc + arc / 2);
+                ctx.fillStyle = c.text; ctx.font = "bold 50px Manjari";
+                ctx.textAlign = "right"; ctx.fillText(c.label, 450, 15); ctx.restore();
+            });
+        }
+
+        let rotation = 0;
+        spinBtn.onclick = () => {
+            rotation += Math.floor(Math.random() * 360) + 3000;
+            canvas.style.transform = `rotate(${rotation}deg)`;
+            setTimeout(() => {
+                const index = Math.floor((360 - (rotation % 360) + 270) % 360 / (360 / categories.length));
+                const win = categories[index];
+                if(win.id) {
+                    document.getElementById(win.id).style.display = "flex";
+                    if(win.id === 'game-memory') initMemory();
+                } else {
+                    addCoins(50);
+                    alert("¡Ganaste 50 OriCoins por tu suerte! ✨");
+                }
+            }, 5000);
+        };
+
+        // --- PIANO ---
+        let pianoSeq = [], playerSeq = [], isListening = false;
+        function startPianoSequence() {
+            pianoSeq = Array.from({length: 3}, () => Math.floor(Math.random() * 3));
+            playerSeq = []; isListening = false;
+            document.getElementById('piano-instruct').innerText = "Ollie está tocando...";
+            let i = 0;
+            const interval = setInterval(() => {
+                playKey(pianoSeq[i]);
+                i++;
+                if (i >= pianoSeq.length) {
+                    clearInterval(interval);
+                    setTimeout(() => { isListening = true; document.getElementById('piano-instruct').innerText = "¡Tu turno!"; }, 500);
+                }
+            }, 800);
+        }
+
+        function handlePianoClick(id) {
+            if (!isListening) return;
+            playKey(id); playerSeq.push(id);
+            if (playerSeq[playerSeq.length - 1] !== pianoSeq[playerSeq.length - 1]) {
+                alert("¡Nana incorrecta! Intenta de nuevo."); isListening = false;
+            } else if (playerSeq.length === pianoSeq.length) {
+                addCoins(30); alert("¡Excelente! +30 OriCoins."); closeAll();
+            }
+        }
+
+        function playKey(id) {
+            const key = document.getElementById(`k${id}`);
+            const freqs = [261.63, 329.63, 392.00];
+            key.classList.add('active');
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.frequency.value = freqs[id]; osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.5);
+            setTimeout(() => key.classList.remove('active'), 300);
+        }
+
+        // --- OUTFIT ---
+        function drag(e) { e.dataTransfer.setData("text", e.target.id); }
+        function drop(e) {
+            e.preventDefault();
+            const id = e.dataTransfer.getData("text");
+            if (id === 'coat' || id === 'scarf') {
+                document.getElementById('clothes-slot').innerText = document.getElementById(id).innerText;
+                addCoins(20); alert("¡Mollie está lista para el frío! +20 OriCoins.");
+                setTimeout(closeAll, 800);
+            } else { alert("¡Mollie necesita más protección!"); }
+        }
+
+        // --- MEMORY ---
+        let flipped = [], matches = 0;
+        function initMemory() {
+            const board = document.getElementById('memory-board');
+            board.innerHTML = ''; flipped = []; matches = 0;
+            const icons = ['👶', '🍼', '🧸', '☁️', '👶', '🍼', '🧸', '☁️'].sort(() => Math.random() - 0.5);
+            icons.forEach(icon => {
+                const card = document.createElement('div');
+                card.className = 'memory-card';
+                card.dataset.icon = icon; card.innerText = icon;
+                card.onclick = () => {
+                    if (flipped.length < 2 && !card.classList.contains('open')) {
+                        card.classList.add('open'); flipped.push(card);
+                        if (flipped.length === 2) {
+                            if (flipped[0].dataset.icon === flipped[1].dataset.icon) {
+                                matches++; document.getElementById('matches').innerText = matches;
+                                flipped = []; if (matches === 4) { addCoins(25); alert("¡Completado! +25 OriCoins"); closeAll(); }
+                            } else {
+                                setTimeout(() => { flipped.forEach(c => c.classList.remove('open')); flipped = []; }, 600);
+                            }
+                        }
+                    }
+                };
+                board.appendChild(card);
+            });
+        }
+
+        function addCoins(n) { coins += n; document.getElementById('coins').innerText = coins; }
+        function closeAll() { document.querySelectorAll('.overlay').forEach(o => o.style.display = 'none'); }
+        draw();
+    </script>
+</body>
+</html>
